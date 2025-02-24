@@ -18,9 +18,6 @@ from torch.utils.data.dataset import TensorDataset
 from torch.optim.lr_scheduler import LinearLR, CosineAnnealingLR, SequentialLR
 import logging
 from torch.cuda.amp import autocast, GradScaler
-import wandb
-wandb.login(key="04479eb61e281cd04fb842aa4636701a7740bc8c")
-wandb.init(project="gradient-monitoring bathypelagic pooled with no amp")
 
 def compute_weight_norm(parameters):
     total_norm = 0.0
@@ -495,31 +492,10 @@ class BYOLmodel(nn.Module):
                         param_group['lr'] = self.lrate
 
                 self.scaler.scale(loss).backward()
-                
-                grad_norm_encoder = compute_grad_norm(self.online_encoder.parameters())
-                weight_norm_encoder = compute_weight_norm(self.online_encoder.parameters())
-                grad_norm_projector = compute_grad_norm(self.online_projector.parameters())
-                weight_norm_projector = compute_weight_norm(self.online_projector.parameters())
-                grad_norm_predictor = compute_grad_norm(self.online_predictor.parameters())
-                weight_norm_predictor = compute_weight_norm(self.online_predictor.parameters())
 
-                wandb.log({"Encoder Gradient Norm": grad_norm_encoder, "Weight Norm": weight_norm_encoder})
-                wandb.log({"Projector Gradient Norm": grad_norm_projector, "Weight Norm": weight_norm_projector})
-                wandb.log({"Predictor Gradient Norm": grad_norm_predictor, "Weight Norm": weight_norm_predictor})
-                wandb.log({"Scaler scale": self.scaler.get_scale()})
                 if self.unscale:
                     self.scaler.unscale_(self.optimizer)
 
-                grad_norm_encoder = compute_grad_norm(self.online_encoder.parameters())
-                weight_norm_encoder = compute_weight_norm(self.online_encoder.parameters())
-                grad_norm_projector = compute_grad_norm(self.online_projector.parameters())
-                weight_norm_projector = compute_weight_norm(self.online_projector.parameters())
-                grad_norm_predictor = compute_grad_norm(self.online_predictor.parameters())
-                weight_norm_predictor = compute_weight_norm(self.online_predictor.parameters())
-
-                wandb.log({"Unscaled Encoder Gradient Norm": grad_norm_encoder, "Weight Norm": weight_norm_encoder})
-                wandb.log({"Unscaled Projector Gradient Norm": grad_norm_projector, "Weight Norm": weight_norm_projector})
-                wandb.log({"Unscaled Predictor Gradient Norm": grad_norm_predictor, "Weight Norm": weight_norm_predictor})
                 self.adaptive_gradient_clipping(self.online_encoder.parameters())
                 self.adaptive_gradient_clipping(self.online_projector.parameters())
                 self.adaptive_gradient_clipping(self.online_predictor.parameters())
